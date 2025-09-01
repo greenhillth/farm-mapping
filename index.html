@@ -9,6 +9,7 @@
             L_DISABLE_3D = false;
         </script>
     
+    <base target="_parent">
     <style>html, body {width: 100%;height: 100%;margin: 0;padding: 0;}</style>
     <style>#map {position:absolute;top:0;bottom:0;right:0;left:0;}</style>
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
@@ -130,6 +131,7 @@
                             padding: 2px; padding-right: 8px;
                         }
                     </style>
+                    
             
 </head>
 <body>
@@ -200,6 +202,48 @@
     
     
             <div class="folium-map" id="map_e893eb639b63dc891ba3bbbed5895738" ></div>
+    <style>
+    /* Helps when SharePoint sets a fixed iframe height */
+    html, body { height: 100%; margin: 0; }
+    .folium-map { height: 100%; min-height: 400px; } /* keep a floor for small embeds */
+    /* Optional: compact the legend when embedded (toggled in JS below) */
+    .embed #all-metric-legends { font-size: 11px; padding: 8px 10px; max-height: 40vh; }
+    </style>
+    <script>
+    (function () {
+    // Find the Leaflet map object created by Folium (without hard-coding its variable name)
+    const map = Object.values(window).find(v => v && typeof v === 'object' && v instanceof L.Map);
+    if (!map) return;
+
+    const qs = new URLSearchParams(location.search);
+    const EMBED  = qs.has('embed');        // ?embed=1 enables embed mode
+    const SHOWLG = qs.get('legend') !== '0'; // ?legend=0 hides legends
+
+    if (EMBED) {
+        document.documentElement.classList.add('embed');
+        // Keep layout stable inside an iframe
+        document.body.style.overflow = 'hidden';
+
+        // Wheel-zoom etiquette: off by default; enable only while hovering
+        map.scrollWheelZoom.disable();
+        const el = map.getContainer();
+        el.setAttribute('tabindex','0'); // allow focus
+        el.addEventListener('mouseenter', () => map.scrollWheelZoom.enable());
+        el.addEventListener('mouseleave', () => map.scrollWheelZoom.disable());
+
+        // Ensure tiles render correctly when the iframe settles
+        const invalidate = () => map && map.invalidateSize({ animate: false });
+        window.addEventListener('load', invalidate);
+        window.addEventListener('resize', invalidate);
+        setTimeout(invalidate, 200); // one extra pass after initial paint
+    }
+
+    if (!SHOWLG) {
+        const legend = document.getElementById('all-metric-legends');
+        if (legend) legend.remove();
+    }
+    })();
+    </script>
         
 </body>
 <script>
